@@ -17,9 +17,6 @@ language model the *actual target type* — reflected into a JSON Schema — and
 it emit JSON that deserializes into it. The result is pinned in a **lockfile**, so
 your builds are deterministic and your CI never rolls dice.
 
-It is a joke. It also has a lockfile, schema grounding, a provider abstraction,
-and unit tests, because the joke only lands if it's built like it's serious.
-
 ```text
 # server.jail
 A web server on the standard HTTPS port, bound to all interfaces.
