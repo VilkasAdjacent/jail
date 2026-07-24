@@ -54,6 +54,13 @@ jail clean                     # delete .jail.lock files
 
 API key via `OPENROUTER_API_KEY`. Never a flag.
 
+## Ports
+
+- **C# / .NET 10** — the reference implementation (`src/`, `tests/`).
+- **Python 3.10+** — [`python/`](python/), a faithful port with the same pipeline,
+  lockfile schema, and template ids. Core is stdlib-only; `jail.load(ServerConfig,
+  "server.jail")`. See [python/README.md](python/README.md).
+
 ## Status
 
 Design v1. Core (schema + lockfile + templates) is unit-tested against a fake

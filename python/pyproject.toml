@@ -1,0 +1,34 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "jail-config"
+version = "1.0.0"
+description = "JAIL (Just AI, Lol) — a config format with no syntax. Python port."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{ name = "Claire Dirkis" }]
+keywords = ["config", "llm", "ai", "codegen", "joke"]
+classifiers = [
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Software Development :: Libraries",
+]
+# The core (schema + lockfile + templates + fake provider) is standard-library
+# only, on purpose: it builds and tests with no key and no network. The bundled
+# OpenRouter provider uses urllib from the stdlib too.
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/VilkasAdjacent/jail"
+
+[project.scripts]
+jail = "jail.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["jail"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
