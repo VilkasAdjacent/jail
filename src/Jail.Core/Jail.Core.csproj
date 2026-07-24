@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageId>Jail.Core</PackageId>
+    <Description>JAIL — Just AI, Lol. A config format compiled by an LLM, pinned by a lockfile.</Description>
+  </PropertyGroup>
+</Project>

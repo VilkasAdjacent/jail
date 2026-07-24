@@ -1,0 +1,4 @@
+# server.jail — a JAIL config is just a description of what you want.
+A web server listening on the standard HTTPS port, bound to all interfaces.
+Log at info level. Allow up to 200 concurrent connections. Enable gzip.
+The service is called "checkout-api" and runs in the eu-west-1 region.

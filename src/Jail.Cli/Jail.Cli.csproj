@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>jail</AssemblyName>
+    <RootNamespace>Jail.Cli</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Jail.Core\Jail.Core.csproj" />
+  </ItemGroup>
+</Project>

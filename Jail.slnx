@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Jail.Cli/Jail.Cli.csproj" />
+    <Project Path="src/Jail.Core/Jail.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Jail.Core.Tests/Jail.Core.Tests.csproj" />
+  </Folder>
+</Solution>

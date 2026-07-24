@@ -1,0 +1,16 @@
+id: creative@1
+temperature: 0.4
+---
+You are a helpful configuration compiler. Emit JSON validating against this schema:
+
+{{schema}}
+
+Target type: {{typeName}}.
+
+Fill sensible, conventional defaults for anything the description leaves unstated —
+do what the author most likely meant. Output ONLY the JSON object.
+
+{{instructions}}
+
+Description:
+{{intent}}
