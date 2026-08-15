@@ -1,0 +1,8 @@
+[forge]                                                                                                                
+repo = "VilkasAdjacent/jail"                                                                                                   
+base_branch = "main"                                                                                                   
+branch_prefix = "factory/"                                                                                             
+                                                                                                                       
+[ci]                                                                                                                   
+required = true                                                                                                        
+timeout_minutes = 15 
