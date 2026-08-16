@@ -68,6 +68,44 @@ public class JailCompilerTests : IDisposable
     }
 
     [Fact]
+    public async Task Regenerate_Bypasses_Matching_Lock_And_Rewrites_It()
+    {
+        var source = WriteSource();
+        var fake = new FakeChatProvider(Canned);
+        var options = new JailOptions { Provider = fake };
+
+        await new JailCompiler(options).BuildAsync<ServerConfig>(source);   // warm: writes a matching lock
+        Assert.Equal(1, fake.Calls);
+
+        var again = await new JailCompiler(new JailOptions { Provider = fake, CachePolicy = CachePolicy.Regenerate })
+            .BuildAsync<ServerConfig>(source);
+
+        Assert.False(again.CacheHit);
+        Assert.Equal(2, fake.Calls);              // provider called despite the matching lock
+        Assert.Equal(443, again.Value.Port);
+        Assert.True(File.Exists(source + ".lock")); // lock still present (rewritten)
+    }
+
+    [Fact]
+    public async Task Regenerate_Then_Frozen_Load_Succeeds_Without_Extra_Calls()
+    {
+        var source = WriteSource();
+        var fake = new FakeChatProvider(Canned);
+
+        var regenerated = await new JailCompiler(new JailOptions { Provider = fake, CachePolicy = CachePolicy.Regenerate })
+            .BuildAsync<ServerConfig>(source);
+        Assert.False(regenerated.CacheHit);
+        Assert.Equal(1, fake.Calls);
+
+        var frozen = await new JailCompiler(new JailOptions { Provider = fake, CachePolicy = CachePolicy.Frozen })
+            .BuildAsync<ServerConfig>(source);
+
+        Assert.True(frozen.CacheHit);
+        Assert.Equal(1, fake.Calls);              // zero extra provider calls
+        Assert.Equal(443, frozen.Value.Port);
+    }
+
+    [Fact]
     public async Task Frozen_Throws_On_Missing_Lock()
     {
         var source = WriteSource();
