@@ -20,6 +20,7 @@ try
     return command switch
     {
         "build" => await Build(rest),
+        "freeze" => await Freeze(rest),
         "check" => Check(rest),
         "explain" => Explain(rest),
         "clean" => Clean(rest),
@@ -56,6 +57,46 @@ async Task<int> Build(string[] a)
 
     var result = await InvokeBuild(type, source, options);
     Console.WriteLine($"{(result.CacheHit ? "cache hit" : "generated")} — {result.TokensUsed} tokens → {JailCompiler.LockPathFor(source)}");
+    return 0;
+}
+
+async Task<int> Freeze(string[] a)
+{
+    if (!TryResolveType(a, out var type, out var source)) return 2;
+
+    var key = Environment.GetEnvironmentVariable("OPENROUTER_API_KEY");
+    if (string.IsNullOrWhiteSpace(key))
+    {
+        Console.Error.WriteLine("error: OPENROUTER_API_KEY is not set.");
+        return 3;
+    }
+
+    var lockPath = JailCompiler.LockPathFor(source);
+
+    // 1. Regenerate the lock, bypassing the cache (always calls the model).
+    var regenerateOptions = new JailOptions
+    {
+        Provider = new OpenRouterProvider(key),
+        Model = Opt(a, "--model") ?? "anthropic/claude-sonnet-5",
+        Template = BuiltInTemplates.ById(Opt(a, "--template") ?? "default@1"),
+        Instructions = Opt(a, "--note"),
+        CachePolicy = CachePolicy.Regenerate,
+    };
+    var result = await InvokeBuild(type, source, regenerateOptions);
+    Console.WriteLine($"{(result.CacheHit ? "cache hit" : "generated")} — {result.TokensUsed} tokens → {lockPath}");
+
+    // 2. Verify a Frozen-mode load succeeds against the freshly written lock.
+    //    Identical Model/Template/Instructions keep the fingerprint identical.
+    var frozenOptions = new JailOptions
+    {
+        Provider = new OpenRouterProvider(key),
+        Model = regenerateOptions.Model,
+        Template = regenerateOptions.Template,
+        Instructions = regenerateOptions.Instructions,
+        CachePolicy = CachePolicy.Frozen,
+    };
+    await InvokeBuild(type, source, frozenOptions);
+    Console.WriteLine($"frozen load ok: {lockPath}");
     return 0;
 }
 
@@ -117,6 +158,7 @@ int Usage()
         jail — Just AI, Lol
 
           jail build   <file.jail> --type <FullName> --assembly <path.dll> [--model …] [--template …] [--note …]
+          jail freeze  <file.jail> --type <FullName> --assembly <path.dll> [--model …] [--template …] [--note …]
           jail check   <file.jail> --type <FullName> --assembly <path.dll> [--model …] [--template …]
           jail explain <file.jail> --type <FullName> --assembly <path.dll> [--template …] [--note …]
           jail clean   [glob]
