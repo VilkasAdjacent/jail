@@ -20,6 +20,7 @@ try
     return command switch
     {
         "build" => await Build(rest),
+        "freeze" => await Freeze(rest),
         "check" => Check(rest),
         "explain" => Explain(rest),
         "clean" => Clean(rest),
@@ -56,6 +57,49 @@ async Task<int> Build(string[] a)
 
     var result = await InvokeBuild(type, source, options);
     Console.WriteLine($"{(result.CacheHit ? "cache hit" : "generated")} — {result.TokensUsed} tokens → {JailCompiler.LockPathFor(source)}");
+    return 0;
+}
+
+async Task<int> Freeze(string[] a)
+{
+    if (!TryResolveType(a, out var type, out var source)) return 2;
+
+    var key = Environment.GetEnvironmentVariable("OPENROUTER_API_KEY");
+    if (string.IsNullOrWhiteSpace(key))
+    {
+        Console.Error.WriteLine("error: OPENROUTER_API_KEY is not set.");
+        return 3;
+    }
+
+    // Same inputs as build so the regenerated lock's fingerprint matches `jail check`.
+    var provider = new OpenRouterProvider(key);
+    var model = Opt(a, "--model") ?? "anthropic/claude-sonnet-5";
+    var template = BuiltInTemplates.ById(Opt(a, "--template") ?? "default@1");
+    var instructions = Opt(a, "--note");
+
+    // 1. Force regeneration of the lock, bypassing any matching cache entry.
+    var regenerateOptions = new JailOptions
+    {
+        Provider = provider,
+        Model = model,
+        Template = template,
+        Instructions = instructions,
+        CachePolicy = CachePolicy.Regenerate,
+    };
+    var regenerated = await InvokeBuild(type, source, regenerateOptions);
+    Console.WriteLine($"generated — {regenerated.TokensUsed} tokens → {JailCompiler.LockPathFor(source)}");
+
+    // 2. Verify the regenerated lock loads in Frozen mode (a cache hit, zero extra calls).
+    var frozenOptions = new JailOptions
+    {
+        Provider = provider,
+        Model = model,
+        Template = template,
+        Instructions = instructions,
+        CachePolicy = CachePolicy.Frozen,
+    };
+    await InvokeBuild(type, source, frozenOptions);
+    Console.WriteLine($"ok: {JailCompiler.LockPathFor(source)} loads in Frozen mode.");
     return 0;
 }
 
@@ -117,6 +161,7 @@ int Usage()
         jail — Just AI, Lol
 
           jail build   <file.jail> --type <FullName> --assembly <path.dll> [--model …] [--template …] [--note …]
+          jail freeze  <file.jail> --type <FullName> --assembly <path.dll> [--model …] [--template …] [--note …]
           jail check   <file.jail> --type <FullName> --assembly <path.dll> [--model …] [--template …]
           jail explain <file.jail> --type <FullName> --assembly <path.dll> [--template …] [--note …]
           jail clean   [glob]
