@@ -1,8 +1,27 @@
-[forge]                                                                                                                
-repo = "VilkasAdjacent/jail"                                                                                                   
-base_branch = "main"                                                                                                   
-branch_prefix = "factory/"                                                                                             
-                                                                                                                       
-[ci]                                                                                                                   
-required = true                                                                                                        
-timeout_minutes = 15 
+[product]
+name = "jail"
+
+[commands]
+build = "dotnet build Jail.slnx"
+test = "dotnet test Jail.slnx"
+lint = "dotnet format Jail.slnx --verify-no-changes --no-restore"
+
+[forge]
+repo = "VilkasAdjacent/jail"
+base_branch = "main"
+branch_prefix = "factory/"
+
+[ci]
+required = true
+timeout_minutes = 15
+
+[sandbox]
+image = "mcr.microsoft.com/dotnet/sdk:10.0"
+allowed_commands = ["dotnet", "git", "ls", "cat"]
+
+[paths]
+forbidden = []
+
+[budget]
+per_ticket_usd = 1.00
+daily_usd = 3.00
