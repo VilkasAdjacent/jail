@@ -1,4 +1,5 @@
 using Jail.Core;
+using Jail.Core.Locking;
 using Xunit;
 
 namespace Jail.Core.Tests;
@@ -90,5 +91,57 @@ public class JailCompilerTests : IDisposable
 
         Assert.True(result.CacheHit);
         Assert.Equal(0, coldFake.Calls);
+    }
+
+    [Fact]
+    public async Task Regenerate_Ignores_Existing_Matching_Lock_And_Rewrites()
+    {
+        var source = WriteSource();
+        var fake = new FakeChatProvider(Canned);
+
+        // Warm the cache with a normal build so a matching lock exists on disk.
+        await new JailCompiler(new JailOptions { Provider = fake }).BuildAsync<ServerConfig>(source);
+        var firstLock = JailLock.Deserialize(File.ReadAllText(source + ".lock"));
+
+        // Regenerate must ignore the matching lock, call the provider, and rewrite the lock.
+        var result = await new JailCompiler(new JailOptions { Provider = fake, CachePolicy = CachePolicy.Regenerate })
+            .BuildAsync<ServerConfig>(source);
+
+        Assert.False(result.CacheHit);
+        Assert.Equal(2, fake.Calls); // provider called despite a matching lock
+        Assert.Equal(443, result.Value.Port);
+
+        // The rewritten lock still deserializes and fingerprints identically...
+        var rewritten = JailLock.Deserialize(File.ReadAllText(source + ".lock"));
+        Assert.NotNull(rewritten);
+        Assert.Equal(firstLock!.Fingerprint, rewritten.Fingerprint);
+        Assert.Equal(firstLock.Output.ToJsonString(), rewritten.Output.ToJsonString());
+
+        // ...so a subsequent normal build is a cache hit with no further provider calls.
+        var hit = await new JailCompiler(new JailOptions { Provider = fake }).BuildAsync<ServerConfig>(source);
+        Assert.True(hit.CacheHit);
+        Assert.Equal(2, fake.Calls);
+    }
+
+    [Fact]
+    public async Task Regenerate_Then_Frozen_Load_Is_Cache_Hit_With_No_Provider_Calls()
+    {
+        var source = WriteSource();
+        var warmFake = new FakeChatProvider(Canned);
+
+        // The exact sequence `jail freeze` drives: regenerate, then verify Frozen loads.
+        var regenerated = await new JailCompiler(new JailOptions { Provider = warmFake, CachePolicy = CachePolicy.Regenerate })
+            .BuildAsync<ServerConfig>(source);
+
+        Assert.False(regenerated.CacheHit);
+        Assert.Equal(1, warmFake.Calls);
+
+        var coldFake = new FakeChatProvider(Canned);
+        var frozen = await new JailCompiler(new JailOptions { Provider = coldFake, CachePolicy = CachePolicy.Frozen })
+            .BuildAsync<ServerConfig>(source);
+
+        Assert.True(frozen.CacheHit);
+        Assert.Equal(0, coldFake.Calls);
+        Assert.Equal(443, frozen.Value.Port);
     }
 }
